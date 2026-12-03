@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sisters Beach Native Plants — Radial Menu Prototype (v0.6.6)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sand: {
+              50: '#FAF9F6',
+              100: '#F3F0E8',
+              200: '#E5DFD2',
+            },
+            eucalypt: {
+              50: '#EEF3F0',
+              100: '#D6E2DC',
+              500: '#4F7363',
+              700: '#2E4D40',
+              800: '#233B31',
+              900: '#182A23',
+            },
+            banksia: {
+              100: '#FBF1DA',
+              500: '#C98A2B',
+              700: '#9A6516',
+            },
+            coastal: {
+              50: '#EEF5F8',
+              600: '#2D6B82',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background-color: #E5DFD2;
+      color: #182A23;
+      overscroll-behavior: none;
+    }
+
+    /* Smooth radial node positioning & entrance */
+    .radial-node {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(1);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease,
+                  box-shadow 0.2s ease,
+                  border-color 0.2s ease;
+    }
+    .radial-node:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.75);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+    .node-enter {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes fadeSlideUp {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .content-enter {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Spring return for the 4-way circular slider puck */
+    .puck-spring {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    /* Clean scrollbar for Level 3 content */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen sm:p-4">
+
+  <!-- Mobile-First App Shell (Full screen on mobile, clean phone frame on desktop) -->
+  <div id="app-shell" class="relative w-full h-[100dvh] sm:h-[820px] sm:max-h-[94vh] sm:max-w-[412px] bg-sand-50 sm:rounded-[34px] sm:shadow-2xl sm:border-[6px] sm:border-eucalypt-900/90 flex flex-col overflow-hidden">
+
+    <!-- Top Header Bar -->
+    <header class="relative z-30 shrink-0 px-4 pt-3 pb-2.5 bg-sand-50/95 backdrop-blur-md border-b border-sand-200 flex items-center justify-between gap-2">
+      <button
+        id="btn-brand-home"
+        type="button"
+        onclick="goToLevel0()"
+        class="flex items-center gap-2 text-left focus:outline-none group"
+        aria-label="Return to Sisters Beach Home"
+      >
+        <div class="w-8 h-8 rounded-full bg-eucalypt-700 text-sand-50 flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22V12"/>
+            <path d="M12 12C12 7 7 4 3 5c0 4 3 8 9 7Z"/>
+            <path d="M12 12c0-5 5-8 9-7 0 4-3 8-9 7Z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-eucalypt-700 leading-none">Sisters Beach</p>
+          <p class="text-[10px] text-eucalypt-500 leading-tight mt-0.5">Nature Trail &amp; Native Flora · v0.6.6</p>
+        </div>
+      </button>
+
+      <button
+        id="btn-planting-guide"
+        type="button"
+        onclick="openGuideModal()"
+        class="px-2.5 py-1.5 rounded-full bg-eucalypt-50 hover:bg-eucalypt-100 active:scale-95 text-eucalypt-700 text-[11px] font-semibold border border-eucalypt-100 transition-all flex items-center gap-1"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+        </svg>
+        <span>Planting Guide</span>
+      </button>
+    </header>
+
+    <!-- Breadcrumb Bar (Hidden on Level 0) -->
+    <nav id="breadcrumb-bar" aria-label="Navigation trail" class="hidden relative z-30 shrink-0 px-4 py-2 bg-sand-100/80 border-b border-sand-200 flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar"></nav>
+
+    <!-- ========================================================= -->
+    <!-- LEVEL 0: TOP-LEVEL SISTERS BEACH 2x2 ENTRY STAGE          -->
+    <!-- ========================================================= -->
+    <main id="home-stage" class="relative flex-1 p-3.5 bg-sand-50 flex flex-col">
+      <div class="relative flex-1 grid grid-cols-2 grid-rows-2 gap-3">
+
+        <!-- Quadrant 1: PLANTS (Active Prototype Entry) -->
+        <button
+          type="button"
+          onclick="goToLevel1()"
+          class="group relative rounded-2xl overflow-hidden shadow-md border border-eucalypt-900/15 text-left focus:outline-none focus:ring-2 focus:ring-banksia-500 active:scale-[0.98] transition-transform"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=600&q=80"
+            alt="Tasmanian coastal native foliage"
+            onerror="this.src='https://placehold.co/600x800/2E4D40/FAF9F6?text=Plants'"
+            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-eucalypt-900/80 via-eucalypt-900/35 to-eucalypt-900/20"></div>
+          <div class="relative z-10 h-full p-4 flex flex-col justify-between">
+            <span class="self-start px-2 py-0.5 rounded-full bg-sand-50/90 text-eucalypt-800 text-[9px] font-bold uppercase tracking-wider shadow-sm">
+              6 Species
+            </span>
+            <div class="pb-4">
+              <h2 class="text-xl font-bold text-white tracking-tight drop-shadow">Plants</h2>
+              <p class="text-[11px] text-sand-100/90 mt-0.5 leading-snug">Coastal flora &amp; garden profiles</p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Quadrant 2: ANIMALS (Yellow-tailed Black Cockatoo) -->
+        <button
+          type="button"
+          onclick="openComingSoon('animals')"
+          class="group relative rounded-2xl overflow-hidden shadow-md border border-eucalypt-900/15 text-left focus:outline-none focus:ring-2 focus:ring-banksia-500 active:scale-[0.98] transition-transform"
+        >
+          <img
+            src="https://commons.wikimedia.org/wiki/Special:FilePath/Flying_Yellow-tailed_black_cockatoo_(Carrick).JPG?width=640"
+            alt="Yellow-tailed Black Cockatoo in flight over Tasmania"
+            onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://commons.wikimedia.org/wiki/Special:FilePath/Yellow-tailed_black_cockatoo.jpg?width=640';}else{this.onerror=null;this.src='https://placehold.co/600x800/233B31/FAF9F6?text=Yellow-tailed+Black+Cockatoo';}"
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-eucalypt-900/80 via-eucalypt-900/30 to-eucalypt-900/20"></div>
+          <div class="relative z-10 h-full p-4 flex flex-col justify-between">
+            <span class="self-end px-2 py-0.5 rounded-full bg-eucalypt-900/65 backdrop-blur-sm text-sand-100 text-[9px] font-semibold uppercase tracking-wider border border-white/20">
+              Preview
+            </span>
+            <div class="pb-4">
+              <h2 class="text-xl font-bold text-white tracking-tight drop-shadow">Animals</h2>
+              <p class="text-[11px] text-sand-100/90 mt-0.5 leading-snug">Black cockatoos, wrens &amp; wildlife</p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Quadrant 3: LOCATIONS -->
+        <button
+          type="button"
+          onclick="openComingSoon('locations')"
+          class="group relative rounded-2xl overflow-hidden shadow-md border border-eucalypt-900/15 text-left focus:outline-none focus:ring-2 focus:ring-banksia-500 active:scale-[0.98] transition-transform"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80"
+            alt="Tasmanian sandy coastline and headlands"
+            onerror="this.src='https://placehold.co/600x800/2D6B82/FAF9F6?text=Locations'"
+            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-eucalypt-900/80 via-eucalypt-900/30 to-eucalypt-900/25"></div>
+          <div class="relative z-10 h-full p-4 flex flex-col justify-end">
+            <h2 class="text-xl font-bold text-white tracking-tight drop-shadow">Locations</h2>
+            <p class="text-[11px] text-sand-100/90 mt-0.5 leading-snug">Trails, dunes &amp; Rocky Cape</p>
+          </div>
+        </button>
+
+        <!-- Quadrant 4: COMMUNITY -->
+        <button
+          type="button"
+          onclick="openComingSoon('community')"
+          class="group relative rounded-2xl overflow-hidden shadow-md border border-eucalypt-900/15 text-left focus:outline-none focus:ring-2 focus:ring-banksia-500 active:scale-[0.98] transition-transform"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=600&q=80"
+            alt="Local native gardening and Landcare seedlings"
+            onerror="this.src='https://placehold.co/600x800/4F7363/FAF9F6?text=Community'"
+            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-eucalypt-900/80 via-eucalypt-900/30 to-eucalypt-900/25"></div>
+          <div class="relative z-10 h-full p-4 flex flex-col justify-end">
+            <h2 class="text-xl font-bold text-white tracking-tight drop-shadow">Community</h2>
+            <p class="text-[11px] text-sand-100/90 mt-0.5 leading-snug">Landcare &amp; local nurseries</p>
+          </div>
+        </button>
+
+        <!-- Centered Circular "Sisters Beach" Emblem -->
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-20">
+          <div class="w-[116px] h-[116px] rounded-full bg-sand-50 border-[3px] border-eucalypt-900 shadow-2xl ring-4 ring-sand-50/85 flex flex-col items-center justify-center text-center px-2">
+            <svg class="w-4 h-4 text-eucalypt-700 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
+              <path d="M2 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
+              <path d="M12 12V4"/>
+              <path d="M12 4c-2.5 0-4.5 1.5-5 4 2.5.5 4.5-.5 5-2"/>
+              <path d="M12 4c2.5 0 4.5 1.5 5 4-2.5.5-4.5-.5-5-2"/>
+            </svg>
+            <span class="text-[15px] font-extrabold text-eucalypt-900 leading-tight tracking-tight">Sisters<br/>Beach</span>
+            <span class="text-[9px] font-semibold uppercase tracking-wider text-eucalypt-500 mt-0.5">Tasmania</span>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- LEVEL 1 & LEVEL 2: RADIAL MENU + FULL-BLEED PHOTO STAGE   -->
+    <!-- ========================================================= -->
+    <main id="radial-stage" class="hidden relative flex-1 flex flex-col items-center justify-between px-3 py-3 overflow-hidden bg-sand-50">
+
+      <!-- Full-Bleed Background Photo Layer (Level 1 Sisters Beach & Level 2 Gallery Plants) -->
+      <div id="radial-bg-layer" class="hidden absolute inset-0 z-0 overflow-hidden bg-eucalypt-900">
+        <img
+          id="radial-bg-img"
+          src=""
+          alt=""
+          class="w-full h-full object-cover object-center transition-opacity duration-300"
+        />
+        <div id="radial-bg-scrim" class="absolute inset-0 bg-gradient-to-b from-eucalypt-900/75 via-eucalypt-900/35 to-eucalypt-900/80 transition-opacity duration-300"></div>
+      </div>
+
+      <!-- Top Prompt Header -->
+      <div id="stage-prompt" class="relative z-10 w-full text-center pt-1 px-2"></div>
+
+      <!-- Radial Ring Container -->
+      <div id="radial-ring-wrapper" class="relative z-10 w-[340px] h-[340px] max-w-full my-auto transition-all duration-300">
+        <!-- Subtle Dashed Orbit & Spokes -->
+        <svg id="radial-spokes" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 340 340"></svg>
+
+        <!-- Center Hub Button -->
+        <button
+          id="radial-center"
+          type="button"
+          style="left: 50%; top: 50%;"
+          class="radial-node z-20 w-[100px] h-[100px] rounded-full bg-eucalypt-800 hover:bg-eucalypt-900 text-sand-50 border-[3px] border-sand-50 shadow-xl flex flex-col items-center justify-center text-center px-2 focus:outline-none focus:ring-2 focus:ring-banksia-500"
+        ></button>
+
+        <!-- 6 Outer Text-First Nodes -->
+        <div id="radial-nodes-layer" class="absolute inset-0 z-10"></div>
+      </div>
+
+      <!-- Draggable & Tappable 4-Way Circular Gallery/Menu Button Dock (Persistent on Level 1 & Level 2) -->
+      <div id="gallery-slider-dock" class="hidden relative z-20 w-full max-w-[348px] pb-1 pt-1 flex flex-col items-center gap-2 select-none">
+        <!-- Caption & Dot Image Count (Shown for Gallery Plants like Saw Banksia) -->
+        <div id="gallery-meta" class="w-full flex flex-col items-center justify-center gap-1.5 px-2 text-center">
+          <p id="gallery-caption" class="text-[11px] font-medium text-white drop-shadow truncate max-w-full"></p>
+          <div id="gallery-dots" class="flex items-center justify-center gap-1.5"></div>
+        </div>
+
+        <!-- Horizontal Track with Left/Right Arrows & 4-Way Interactive Circular Button -->
+        <div id="gallery-track" class="relative w-full h-[94px] flex items-center justify-center">
+          <!-- Subtle Horizontal Pill Rail -->
+          <div id="gallery-rail" class="w-[248px] h-11 rounded-full bg-eucalypt-900/60 backdrop-blur-md border border-white/25 flex items-center justify-between px-2 shadow-inner">
+            <button
+              id="btn-gallery-prev"
+              type="button"
+              aria-label="Previous item"
+              class="w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/15 active:scale-90 transition-all"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button
+              id="btn-gallery-next"
+              type="button"
+              aria-label="Next item"
+              class="w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/15 active:scale-90 transition-all"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <!-- Interactive Circular Menu Button -->
+          <div
+            id="gallery-puck"
+            role="button"
+            tabindex="0"
+            aria-pressed="true"
+            aria-label="Slide left or right to navigate, slide up to move up a level, slide down for thumb pad, or tap to toggle menu"
+            style="touch-action: none;"
+            class="puck-spring absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[88px] h-[88px] rounded-full bg-sand-50 border-[2.5px] border-eucalypt-900 shadow-2xl ring-4 ring-white/30 flex flex-col items-center justify-center text-center px-2 cursor-grab active:cursor-grabbing focus:outline-none focus:ring-banksia-500"
+          >
+            <span class="text-[8px] leading-none text-eucalypt-500/80 mb-0.5 pointer-events-none">▲</span>
+            <span id="gallery-puck-label" class="text-[11px] font-bold text-eucalypt-900 leading-tight pointer-events-none">Banksia<br/>serrata</span>
+            <span class="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-banksia-700 mt-0.5 pointer-events-none">
+              <span>‹</span><span id="gallery-puck-action">Menu</span><span>›</span>
+            </span>
+            <span class="text-[8px] leading-none text-eucalypt-500/80 mt-0.5 pointer-events-none">▼</span>
+          </div>
+        </div>
+
+        <!-- 3x2 Thumb Pad Menu (Revealed by sliding the circular button Down) -->
+        <div id="thumb-pad-menu" class="hidden w-full grid grid-cols-3 gap-2 pt-0.5 content-enter"></div>
+
+        <p id="gallery-hint" class="text-[10px] font-medium text-sand-100/90 drop-shadow text-center">
+          Slide ↑ Up Level · ↓ Thumb Pad · ← → Navigate
+        </p>
+      </div>
+
+      <!-- Footer Hint (Fallback container) -->
+      <div id="stage-footer" class="hidden relative z-10 w-full text-center pb-1"></div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- LEVEL 3: PROPERTY CONTENT STAGE + THUMB-REACH SWITCHER    -->
+    <!-- ========================================================= -->
+    <section id="detail-stage" class="hidden flex-1 flex flex-col overflow-hidden bg-sand-50">
+      <div id="detail-scroll" class="flex-1 overflow-y-auto px-4 pt-4 pb-20 space-y-4 no-scrollbar"></div>
+
+      <!-- Persistent Circular Menu Button Anchored on Top of Thumb Pad -->
+      <div class="relative shrink-0 bg-white border-t border-sand-200 px-2 pt-9 pb-2.5 shadow-[0_-4px_16px_rgba(24,42,35,0.08)]">
+        <!-- Floating Circular Navigation Button -->
+        <div class="pointer-events-none absolute -top-[44px] left-0 right-0 flex items-center justify-center z-30">
+          <div class="pointer-events-auto relative w-[220px] h-[82px] flex items-center justify-center select-none">
+            <!-- Horizontal Pill Rail with Left/Right Arrows -->
+            <div class="w-[204px] h-9 rounded-full bg-sand-50/95 backdrop-blur-md border border-sand-200 shadow-md flex items-center justify-between px-1.5">
+              <button
+                id="btn-detail-prev"
+                type="button"
+                aria-label="Previous thumb pad category"
+                class="w-7 h-7 rounded-full flex items-center justify-center text-eucalypt-700 hover:bg-eucalypt-50 active:scale-90 transition-all"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button
+                id="btn-detail-next"
+                type="button"
+                aria-label="Next thumb pad category"
+                class="w-7 h-7 rounded-full flex items-center justify-center text-eucalypt-700 hover:bg-eucalypt-50 active:scale-90 transition-all"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+
+            <!-- Interactive Circular Menu Button (Left/Right = Thumb Pad items, Up = Move up a level) -->
+            <div
+              id="detail-puck"
+              role="button"
+              tabindex="0"
+              aria-label="Slide left or right to move through thumb pad categories, slide up or tap to move up a level"
+              style="touch-action: none;"
+              class="puck-spring absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[82px] h-[82px] rounded-full bg-sand-50 border-[2.5px] border-eucalypt-900 shadow-xl ring-4 ring-white flex flex-col items-center justify-center text-center px-2 cursor-grab active:cursor-grabbing focus:outline-none focus:ring-banksia-500"
+            >
+              <span class="text-[8px] leading-none text-eucalypt-500/80 mb-0.5 pointer-events-none">▲</span>
+              <span id="detail-puck-label" class="text-[10px] font-bold text-eucalypt-900 leading-tight pointer-events-none">Banksia<br/>serrata</span>
+              <span class="flex items-center gap-0.5 text-[8px] font-bold uppercase tracking-wider text-banksia-700 mt-0.5 pointer-events-none">
+                <span>‹</span><span>Menu</span><span>›</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[9px] font-medium text-eucalypt-500 text-center mb-1.5">
+          Slide ← → Thumb Pad · Slide ↑ Up a Level
+        </p>
+        <div id="detail-switcher" class="grid grid-cols-6 gap-1"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: SITE-WIDE TASMANIAN NATIVE PLANTING GUIDE          -->
+    <!-- ========================================================= -->
+    <div id="guide-modal" class="hidden absolute inset-0 z-50 bg-eucalypt-900/55 backdrop-blur-sm flex items-end justify-center">
+      <div class="w-full max-h-[84%] bg-sand-50 rounded-t-3xl shadow-2xl border-t border-sand-200 flex flex-col overflow-hidden content-enter">
+        <div class="px-5 py-4 bg-white border-b border-sand-200 flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Site-Wide Standard Guide</p>
+            <h2 class="text-base font-bold text-eucalypt-900">How to Plant Tasmanian Natives</h2>
+          </div>
+          <button
+            type="button"
+            onclick="closeGuideModal()"
+            class="w-8 h-8 rounded-full bg-sand-100 hover:bg-sand-200 text-eucalypt-800 flex items-center justify-center"
+            aria-label="Close guide"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-3.5 text-xs text-eucalypt-800 leading-relaxed no-scrollbar">
+          <div class="p-3.5 rounded-2xl bg-white border border-sand-200">
+            <h3 class="font-bold text-eucalypt-900 mb-1">1. Hole Size &amp; Digging Depth</h3>
+            <p>Dig the hole <strong>twice as wide</strong> as the nursery pot, but the <strong>exact same depth</strong> as the rootball. The top of the rootball (root crown) must sit flush with surrounding soil to prevent collar rot.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white border border-sand-200">
+            <h3 class="font-bold text-eucalypt-900 mb-1">2. Gentle Root Handling</h3>
+            <p>Tease out circling roots only if pot-bound. Avoid disturbing delicate roots of phosphorus-sensitive species such as <em>Banksia</em>, <em>Hakea</em>, and <em>Epacris</em>.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white border border-sand-200">
+            <h3 class="font-bold text-eucalypt-900 mb-1">3. Soil &amp; Low-Phosphorus Feeding</h3>
+            <p>Sisters Beach natives thrive in poor, acidic coastal sands. Avoid standard garden fertilisers and manures—use only a <strong>low-phosphorus native fertiliser</strong> if needed.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white border border-sand-200">
+            <h3 class="font-bold text-eucalypt-900 mb-1">4. Watering &amp; Mulching</h3>
+            <p>Water deeply at planting and keep lightly moist through the first 1–2 summers. Apply coarse eucalypt woodchip or leaf-litter mulch (50–75 mm deep), pulled 50–100 mm back from the stem.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-banksia-100/70 border border-banksia-500/30">
+            <h3 class="font-bold text-banksia-700 mb-1">5. Tasmanian Wildlife Protection</h3>
+            <p class="text-eucalypt-900">Install <strong>tree guards or netting</strong> for the first 6–12 months to protect tender new shoots from browsing wallabies, pademelons, and possums.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: COMING SOON SECTIONS (ANIMALS / LOCATIONS / COMM.) -->
+    <!-- ========================================================= -->
+    <div id="coming-soon-modal" class="hidden absolute inset-0 z-50 bg-eucalypt-900/55 backdrop-blur-sm flex items-end justify-center">
+      <div class="w-full bg-sand-50 rounded-t-3xl shadow-2xl border-t border-sand-200 p-5 space-y-4 content-enter">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-banksia-700">Upcoming Trail Section</p>
+            <h2 id="coming-soon-title" class="text-lg font-bold text-eucalypt-900 mt-0.5">Section</h2>
+          </div>
+          <button
+            type="button"
+            onclick="closeComingSoon()"
+            class="w-8 h-8 rounded-full bg-sand-100 hover:bg-sand-200 text-eucalypt-800 flex items-center justify-center"
+            aria-label="Close preview"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p id="coming-soon-body" class="text-xs text-eucalypt-800 leading-relaxed"></p>
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeComingSoon(); goToLevel1();"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-eucalypt-700 hover:bg-eucalypt-800 active:scale-[0.98] text-sand-50 text-xs font-semibold transition-all"
+          >
+            Explore Plants Prototype →
+          </button>
+          <button
+            type="button"
+            onclick="closeComingSoon()"
+            class="py-2.5 px-4 rounded-xl bg-sand-200/80 hover:bg-sand-200 text-eucalypt-800 text-xs font-semibold transition-all"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MINIMALIST SVG ICON LIBRARY
+    // =========================================================================
+    const ICONS = {
+      tree: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6"/><path d="M12 16a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"/><path d="M9 12l3 3 3-3"/></svg>`,
+      shrub: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-5"/><path d="M7 16a4 4 0 1 1 2.2-7.3A4.5 4.5 0 0 1 17 11a3.5 3.5 0 0 1 0 7H7Z"/></svg>`,
+      tussock: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M12 20c-1-6-4-10-8-12"/><path d="M12 20c1-6 4-10 8-12"/><path d="M12 20c-.5-4-2-7-4-9"/><path d="M12 20c.5-4 2-7 4-9"/></svg>`,
+      groundcover: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-4 6-4 9 0 3-4 6-4 9 0"/><path d="M6 13c1.5-2.5 3.5-2.5 5 0"/><path d="M13 13c1.5-2.5 3.5-2.5 5 0"/></svg>`,
+      identity: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l6.59-6.59a1 1 0 0 0 0-1.41L12 2Z"/><circle cx="7" cy="7" r="1.5"/></svg>`,
+      glance: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`,
+      trail: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      growing: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>`,
+      garden: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+      wildlife: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/></svg>`
+    };
+
+    // =========================================================================
+    // 2. ICONIC SISTERS BEACH BACKGROUND FOR LEVEL 1 PLANTS MAIN MENU
+    // Tip: To use your exact local photo on GitHub Pages, save it as
+    //      ./images/sisters-beach.jpg and update `url` below.
+    // =========================================================================
+    const PLANTS_MENU_BG = {
+      url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
+      alt: 'Sisters Beach coastal lagoon and native tea-tree shoreline, Tasmania',
+      fallback: 'https://placehold.co/800x1200/233B31/FAF9F6?text=Sisters+Beach'
+    };
+
+    // =========================================================================
+    // 3. LEVEL 2 PROPERTY CATEGORIES (PER AUSTRALIAN STANDARDS DOCUMENT)
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'identity', label: 'Identity', sub: 'Name & status', icon: 'identity' },
+      { id: 'glance',   label: 'At a Glance', sub: 'Size, sun & fire', icon: 'glance' },
+      { id: 'trail',    label: 'Trail ID', sub: 'Spot it here', icon: 'trail' },
+      { id: 'growing',  label: 'Growing', sub: 'Care & cautions', icon: 'growing' },
+      { id: 'garden',   label: 'Garden', sub: 'Uses & pairings', icon: 'garden' },
+      { id: 'wildlife', label: 'Wildlife', sub: 'Habitat & ethics', icon: 'wildlife' }
+    ];
+
+    // =========================================================================
+    // 4. SISTERS BEACH NATIVE PLANT PROFILES (6 COASTAL SPECIES)
+    // =========================================================================
+    const PLANTS = [
+      {
+        id: 'banksia-serrata',
+        commonName: 'Saw Banksia',
+        botanicalName: 'Banksia serrata',
+        family: 'PROTEACEAE',
+        formIcon: 'tree',
+        shortForm: 'Tree',
+        gallery: [
+          {
+            url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Banksia_Serrata,_Proteaceae,_Australian_Flora.jpg?width=800',
+            caption: 'Developing flower spike & bold serrated leaves',
+            fallbackBg: '2E4D40'
+          },
+          {
+            url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Banksia_serrata_flower.JPG?width=800',
+            caption: 'Mature cream-silver brush inflorescence in summer',
+            fallbackBg: '3B5A49'
+          },
+          {
+            url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Old_Man_Banksia_cone_(3476111080).jpg?width=800',
+            caption: 'Iconic woody seed cones ("Big Bad Banksia Men")',
+            fallbackBg: '4A3D2E'
+          },
+          {
+            url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Banksia_serrata_bark_HH_UC.jpg?width=800',
+            caption: 'Thick, gnarled fire-resistant coastal bark',
+            fallbackBg: '2D3330'
+          }
+        ],
+        identity: {
+          otherNames: 'Old Man Banksia',
+          significance: 'Iconic species of the Sisters Beach and Rocky Cape coastal woodland—one of the very few natural populations of Banksia serrata in Tasmania.',
+          conservation: 'Locally significant population (rare in Tasmania; widespread on mainland east coast).',
+          heritage: 'Recognised across coastal south-eastern Australia for sweet nectar-rich flower spikes and durable woody cones.'
+        },
+        glance: {
+          growthForm: 'Small to medium gnarled tree (or large coastal shrub in exposed wind)',
+          size: 'H: 4–8 m | W: 3–5 m',
+          aspect: 'Full sun to light part shade',
+          soil: 'Well-drained acidic sand or sandy loam',
+          saltWind: 'High — thrives in coastal salt winds',
+          frost: 'Hardy (tolerates coastal frosts)',
+          water: 'Low once established',
+          flammability: {
+            level: 'Moderate',
+            note: 'Thick corky bark offers resilience, but dense dry foliage and woody cones should be sited clear of rooflines and house walls per TFS / UTAS guidelines.'
+          }
+        },
+        trail: {
+          features: 'Long, leathery dark-green leaves with bold saw-toothed margins; rugged, deeply furrowed grey-brown bark; large cylindrical silvery-cream flower spikes maturing into woody, velvety seed cones.',
+          flowering: 'Summer to early Autumn (January – April)',
+          whereToLook: 'Drier sandy woodland ridges behind the frontal dunes and along the Rocky Cape National Park boundary.'
+        },
+        growing: {
+          pruning: 'Minimal pruning required; remove dead wood or lightly shape when young. Can reshoot from epicormic buds on older branches.',
+          lifespan: 'Slow-growing and very long-lived (50+ years).',
+          cautions: 'Highly phosphorus-sensitive (never use standard fertiliser or manure). Susceptible to Phytophthora cinnamomi root rot in poorly drained soils.'
+        },
+        garden: {
+          uses: ['Feature / Specimen plant', 'Coastal windbreak', 'Bird & bee habitat'],
+          layer: 'Canopy / Tall Screen',
+          companions: ['correa-alba', 'dianella-tasmanica', 'carpobrotus-rossii']
+        },
+        wildlife: {
+          value: [
+            'Rich autumn nectar source for Yellow-tailed Black Cockatoos, Crescent Honeyeaters, and Eastern Spinebills.',
+            'Seeds prized by cockatoos; gnarled canopy provides sheltered nesting and perching.'
+          ]
+        }
+      },
+      {
+        id: 'correa-alba',
+        commonName: 'White Correa',
+        botanicalName: 'Correa alba',
+        family: 'RUTACEAE',
+        formIcon: 'shrub',
+        shortForm: 'Shrub',
+        identity: {
+          otherNames: 'Cape Barren Tea',
+          significance: 'Signature salt-tolerant coastal shrub of northern Tasmanian dunes and rocky headlands.',
+          conservation: 'Common and secure in Tasmanian coastal habitats.',
+          heritage: 'Leaves were historically steeped as a coastal bush tea by early Bass Strait communities.'
+        },
+        glance: {
+          growthForm: 'Dense, rounded coastal shrub',
+          size: 'H: 1–1.5 m | W: 1.5–2 m',
+          aspect: 'Full sun to part shade',
+          soil: 'Well-drained sand, sandy loam, or rocky coastal soils',
+          saltWind: 'High — handles direct front-line salt spray',
+          frost: 'Hardy',
+          water: 'Low once established',
+          flammability: {
+            level: 'Low',
+            note: 'Relatively moist, soft grey-green foliage makes it a useful lower-flammability coastal buffer plant (keep dead leaf litter cleared beneath).'
+          }
+        },
+        trail: {
+          features: 'Soft, rounded grey-green leaves with pale velvety undersides; star-shaped four-petalled white (occasionally pale pink) flowers.',
+          flowering: 'Autumn through Winter (April – September)',
+          whereToLook: 'Frontal sand dunes, exposed coastal edges, and sunny pockets along the beach access tracks.'
+        },
+        growing: {
+          pruning: 'Responds brilliantly to light tip-pruning after flowering—can even be clipped into an informal coastal hedge.',
+          lifespan: 'Medium-lived (10–20 years).',
+          cautions: 'Avoid waterlogged clay soils; otherwise very tough and low-maintenance.'
+        },
+        garden: {
+          uses: ['Coastal screen / Informal hedge', 'Understorey filler', 'Bank stabilisation', 'Bird & bee habitat'],
+          layer: 'Mid-storey Shrub',
+          companions: ['banksia-serrata', 'carpobrotus-rossii', 'dianella-tasmanica']
+        },
+        wildlife: {
+          value: [
+            'Crucial winter nectar source when few other coastal plants are flowering.',
+            'Dense, thorn-free branches provide safe shelter for Superb Fairy-wrens and coastal skinks.'
+          ]
+        }
+      },
+      {
+        id: 'leptospermum-laevigatum',
+        commonName: 'Coast Tea-tree',
+        botanicalName: 'Leptospermum laevigatum',
+        family: 'MYRTACEAE',
+        formIcon: 'tree',
+        shortForm: 'Tall Shrub',
+        identity: {
+          otherNames: 'Coastal Tea-tree',
+          significance: 'Forms the wind-sculpted green tunnels and protective dune canopy along Sisters Beach.',
+          conservation: 'Native to northern Tasmania; can self-seed vigorously in disturbed inland soils.',
+          heritage: 'Forms natural coastal shelterbelts that protect fragile inland heathlands from Bass Strait gales.'
+        },
+        glance: {
+          growthForm: 'Large shrub or sculptural small multi-stemmed tree',
+          size: 'H: 3–6 m | W: 3–5 m',
+          aspect: 'Full sun',
+          soil: 'Sand or sandy loam; well-drained',
+          saltWind: 'High — premier front-line windbreak',
+          frost: 'Hardy',
+          water: 'Low once established',
+          flammability: {
+            level: 'High',
+            note: 'Oil-rich foliage and papery bark burn readily. Best placed well away from buildings and kept pruned up from the ground in fire-prone gardens.'
+          }
+        },
+        trail: {
+          features: 'Small grey-green oval leaves, twisted papery bark, profuse white five-petalled spring blossoms, and flat-topped woody seed capsules.',
+          flowering: 'Spring (September – November)',
+          whereToLook: 'Forming shady coastal groves directly behind the beach and arching over Sisters Creek.'
+        },
+        growing: {
+          pruning: 'Prune lightly after flowering to maintain density, or lift lower branches to showcase its sculptural twisted trunks.',
+          lifespan: 'Long-lived (30–50+ years).',
+          cautions: 'Can become weedy outside its natural coastal dune habitat; avoid planting adjacent to sensitive inland heath.'
+        },
+        garden: {
+          uses: ['Windbreak / Coastal screen', 'Feature sculptural tree', 'Erosion control'],
+          layer: 'Canopy / Tall Screen',
+          companions: ['correa-alba', 'dianella-tasmanica', 'carpobrotus-rossii']
+        },
+        wildlife: {
+          value: [
+            'Mass spring flowers attract native bees, hoverflies, and coastal butterflies.',
+            'Dense canopy shelters small bush birds from coastal winds and predators.'
+          ]
+        }
+      },
+      {
+        id: 'dianella-tasmanica',
+        commonName: 'Blue Flax-lily',
+        botanicalName: 'Dianella tasmanica',
+        family: 'ASPHODELACEAE',
+        formIcon: 'tussock',
+        shortForm: 'Tussock',
+        identity: {
+          otherNames: 'Tasman Flax-lily',
+          significance: 'Lush strappy native lily adding year-round architectural texture to coastal woodland understoreys.',
+          conservation: 'Common and widespread across Tasmania.',
+          heritage: 'Strong fibrous leaves were traditionally valued across Tasmania for weaving.'
+        },
+        glance: {
+          growthForm: 'Clumping, strappy-leaved perennial tussock',
+          size: 'H: 0.6–1.2 m | W: 0.8–1.5 m',
+          aspect: 'Part shade to full sun (prefers afternoon shelter on hot dunes)',
+          soil: 'Moist, well-drained sandy loam or woodland soil',
+          saltWind: 'Moderate — best behind a windbreak',
+          frost: 'Hardy',
+          water: 'Moderate (tolerant of dry spells once established)',
+          flammability: {
+            level: 'Low',
+            note: 'Moist, fleshy strappy leaves have low flammability and make an excellent fire-wise understorey choice.'
+          }
+        },
+        trail: {
+          features: 'Broad, arching dark-green strap leaves with finely toothed edges; delicate starry blue-violet flowers with bright yellow anthers, followed by glossy royal-blue berries.',
+          flowering: 'Spring to Summer (October – January); berries follow in late Summer',
+          whereToLook: 'Shaded woodland margins, damp gullies, and under Banksia and Tea-tree canopies.'
+        },
+        growing: {
+          pruning: 'Remove spent flower stalks and tidy older browned leaves at the base in late autumn.',
+          lifespan: 'Long-lived perennial; slowly spreads via underground rhizomes.',
+          cautions: 'Leaf edges can be mildly serrated; place slightly back from narrow bare-foot paths. Berries are for wildlife, not for human eating.'
+        },
+        garden: {
+          uses: ['Understorey filler / Mass planting', 'Border / Rockery', 'Container specimen', 'Bird & bee habitat'],
+          layer: 'Tussocks & Strappy Leaves',
+          companions: ['banksia-serrata', 'correa-alba', 'allocasuarina-verticillata']
+        },
+        wildlife: {
+          value: [
+            'Buzz-pollinated by native Blue-banded Bees and reed bees.',
+            'Vibrant blue berries feed local birds, while clumping bases shelter skinks and bandicoots.'
+          ]
+        }
+      },
+      {
+        id: 'carpobrotus-rossii',
+        commonName: 'Native Pigface',
+        botanicalName: 'Carpobrotus rossii',
+        family: 'AIZOACEAE',
+        formIcon: 'groundcover',
+        shortForm: 'Groundcover',
+        identity: {
+          otherNames: 'Karkalla',
+          significance: 'Tough succulent coastal mat that binds shifting Sisters Beach sand dunes against erosion.',
+          conservation: 'Common native coastal species (distinct from the invasive introduced South African pigface).',
+          heritage: 'Traditional Tasmanian coastal food plant—verify local provenance to avoid introducing invasive hybrid species.'
+        },
+        glance: {
+          growthForm: 'Prostrate, trailing succulent groundcover',
+          size: 'H: 0.1–0.2 m | W: 1.5–2.5 m',
+          aspect: 'Full sun',
+          soil: 'Free-draining coastal sand or sandy gravel',
+          saltWind: 'High — thrives directly on exposed foredunes',
+          frost: 'Light frost tolerant',
+          water: 'Low (highly drought-tolerant)',
+          flammability: {
+            level: 'Low',
+            note: 'High moisture content in fleshy succulent leaves makes it one of Tasmania’s top fire-retardant groundcovers near paths and buildings.'
+          }
+        },
+        trail: {
+          features: 'Thick, fleshy, three-sided blue-green leaves often tinged red at the tips; showy daisy-like magenta-pink flowers with white centres.',
+          flowering: 'Spring to early Summer (September – December)',
+          whereToLook: 'Sprawling across sunny foredunes, sandy embankments, and coastal rock crevices.'
+        },
+        growing: {
+          pruning: 'Trim back trailing runners anytime if they spill too far over garden paths.',
+          lifespan: 'Long-lived, self-renewing groundcover.',
+          cautions: 'Requires sharp drainage—will rot in heavy wet clay. Always source genuine native Carpobrotus rossii.'
+        },
+        garden: {
+          uses: ['Bank stabilisation / Erosion control', 'Fire-wise groundcover', 'Rockery / Retaining wall spiller'],
+          layer: 'Groundcover',
+          companions: ['correa-alba', 'banksia-serrata', 'allocasuarina-verticillata']
+        },
+        wildlife: {
+          value: [
+            'Bright spring blooms attract native bees, butterflies, and nectar-seeking beetles.',
+            'Cool succulent mats shelter coastal skinks and ground-foraging insects.'
+          ]
+        }
+      },
+      {
+        id: 'allocasuarina-verticillata',
+        commonName: 'Drooping Sheoak',
+        botanicalName: 'Allocasuarina verticillata',
+        family: 'CASUARINACEAE',
+        formIcon: 'tree',
+        shortForm: 'Tree',
+        identity: {
+          otherNames: 'Coast Sheoak',
+          significance: 'Graceful coastal tree whose weeping needle-like branchlets produce the classic whispering wind sound along northern headlands.',
+          conservation: 'Common native Tasmanian tree; vital food tree for coastal cockatoos.',
+          heritage: 'Fixes atmospheric nitrogen in poor sandy soils, naturally enriching coastal woodland.'
+        },
+        glance: {
+          growthForm: 'Medium graceful tree with weeping canopy',
+          size: 'H: 5–9 m | W: 4–6 m',
+          aspect: 'Full sun',
+          soil: 'Poor sand, rocky ridges, or well-drained loam',
+          saltWind: 'High — built for Bass Strait winds',
+          frost: 'Hardy',
+          water: 'Low once established',
+          flammability: {
+            level: 'Moderate',
+            note: 'Fine foliage and fallen needle litter can carry surface fire; keep needle drop raked clear of decks and gutters.'
+          }
+        },
+        trail: {
+          features: 'Long, drooping segmented green branchlets (true leaves are tiny teeth); male trees turn rusty-gold in winter, female trees bear knobby woody cones.',
+          flowering: 'Autumn to Winter (April – August)',
+          whereToLook: 'Exposed coastal slopes, rocky outcrops, and open woodland edges near Rocky Cape.'
+        },
+        growing: {
+          pruning: 'Rarely needs pruning; lift lower limbs only if clearance is needed for pathways.',
+          lifespan: 'Long-lived (40+ years).',
+          cautions: 'Dense carpet of fallen needles suppresses competing weeds (and delicate lawn grasses) underneath.'
+        },
+        garden: {
+          uses: ['Windbreak / Coastal screen', 'Feature / Specimen tree', 'Erosion control', 'Bird habitat'],
+          layer: 'Canopy / Tall Screen',
+          companions: ['dianella-tasmanica', 'carpobrotus-rossii', 'correa-alba']
+        },
+        wildlife: {
+          value: [
+            'Woody seed cones are a favourite food source for Yellow-tailed Black Cockatoos.',
+            'Whispering canopy provides nesting habitat for honeyeaters and coastal birds.'
+          ]
+        }
+      }
+    ];
+
+    const COMING_SOON_COPY = {
+      animals: {
+        title: 'Sisters Beach Animals',
+        body: 'Meet the coastal wildlife that depends on Sisters Beach’s native flora—from Yellow-tailed Black Cockatoos feeding on Banksia cones to Superb Fairy-wrens, Tasmanian Pademelons, and coastal skinks.'
+      },
+      locations: {
+        title: 'Sisters Beach Locations',
+        body: 'Interactive trail stops covering Sisters Creek, the frontal dunes, Banksia serrata woodland ridges, and the adjoining Rocky Cape National Park walking tracks.'
+      },
+      community: {
+        title: 'Sisters Beach Community',
+        body: 'Connect with local North-West Tasmania native nurseries, Landcare working bees, Understorey Network resources, and tips for sourcing true local provenance plants.'
+      }
+    };
+
+    // =========================================================================
+    // 5. APPLICATION STATE & DOM REFERENCES
+    // =========================================================================
+    const state = {
+      level: 0,               // 0 = Home, 1 = Plants Ring, 2 = Plant Categories, 3 = Category Detail
+      selectedPlantId: null,
+      selectedCategoryId: null,
+      galleryIndex: 0,
+      menuMode: 'radial',     // 'radial' | 'thumb' | 'none'
+      lastMenuMode: 'radial', // remembers last open menu for tap toggle
+      thumbFocusIndex: 0      // active highlighted item when navigating Level 1/2 Thumb Pad via L/R
+    };
+
+    const els = {
+      homeStage: document.getElementById('home-stage'),
+      breadcrumbBar: document.getElementById('breadcrumb-bar'),
+      radialStage: document.getElementById('radial-stage'),
+      radialBgLayer: document.getElementById('radial-bg-layer'),
+      radialBgImg: document.getElementById('radial-bg-img'),
+      radialBgScrim: document.getElementById('radial-bg-scrim'),
+      radialRingWrapper: document.getElementById('radial-ring-wrapper'),
+      stagePrompt: document.getElementById('stage-prompt'),
+      radialSpokes: document.getElementById('radial-spokes'),
+      radialCenter: document.getElementById('radial-center'),
+      radialNodesLayer: document.getElementById('radial-nodes-layer'),
+      gallerySliderDock: document.getElementById('gallery-slider-dock'),
+      galleryMeta: document.getElementById('gallery-meta'),
+      galleryRail: document.getElementById('gallery-rail'),
+      galleryCaption: document.getElementById('gallery-caption'),
+      galleryDots: document.getElementById('gallery-dots'),
+      galleryPuck: document.getElementById('gallery-puck'),
+      galleryPuckLabel: document.getElementById('gallery-puck-label'),
+      galleryPuckAction: document.getElementById('gallery-puck-action'),
+      thumbPadMenu: document.getElementById('thumb-pad-menu'),
+      galleryHint: document.getElementById('gallery-hint'),
+      btnGalleryPrev: document.getElementById('btn-gallery-prev'),
+      btnGalleryNext: document.getElementById('btn-gallery-next'),
+      stageFooter: document.getElementById('stage-footer'),
+      detailStage: document.getElementById('detail-stage'),
+      detailScroll: document.getElementById('detail-scroll'),
+      detailSwitcher: document.getElementById('detail-switcher'),
+      detailPuck: document.getElementById('detail-puck'),
+      detailPuckLabel: document.getElementById('detail-puck-label'),
+      btnDetailPrev: document.getElementById('btn-detail-prev'),
+      btnDetailNext: document.getElementById('btn-detail-next'),
+      guideModal: document.getElementById('guide-modal'),
+      comingSoonModal: document.getElementById('coming-soon-modal'),
+      comingSoonTitle: document.getElementById('coming-soon-title'),
+      comingSoonBody: document.getElementById('coming-soon-body')
+    };
+
+    function getSelectedPlant() {
+      return PLANTS.find((p) => p.id === state.selectedPlantId) || null;
+    }
+
+    function getSelectedCategory() {
+      return CATEGORIES.find((c) => c.id === state.selectedCategoryId) || null;
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & MODAL HANDLERS
+    // =========================================================================
+    function goToLevel0() {
+      state.level = 0;
+      state.selectedPlantId = null;
+      state.selectedCategoryId = null;
+      state.galleryIndex = 0;
+      state.menuMode = 'radial';
+      state.lastMenuMode = 'radial';
+      state.thumbFocusIndex = 0;
+      render();
+    }
+
+    function goToLevel1() {
+      state.level = 1;
+      state.selectedPlantId = null;
+      state.selectedCategoryId = null;
+      state.galleryIndex = 0;
+      state.menuMode = 'radial';
+      state.lastMenuMode = 'radial';
+      state.thumbFocusIndex = 0;
+      render();
+    }
+
+    function goToLevel2(plantId) {
+      state.level = 2;
+      state.selectedPlantId = plantId;
+      state.selectedCategoryId = null;
+      state.galleryIndex = 0;
+      state.menuMode = 'radial';
+      state.lastMenuMode = 'radial';
+      state.thumbFocusIndex = 0;
+      render();
+    }
+
+    function goToLevel3(categoryId) {
+      state.level = 3;
+      state.selectedCategoryId = categoryId;
+      render();
+      els.detailScroll.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function jumpToCompanionPlant(plantId) {
+      goToLevel2(plantId);
+    }
+
+    /**
+     * Move up one navigation level from any screen
+     */
+    function moveUpLevel() {
+      if (state.level === 3) {
+        goToLevel2(state.selectedPlantId);
+      } else if (state.level === 2) {
+        goToLevel1();
+      } else if (state.level === 1) {
+        goToLevel0();
+      }
+    }
+
+    /**
+     * Step Left / Right through the 6 Thumb Pad categories on Level 3
+     */
+    function stepDetailCategory(delta) {
+      if (state.level !== 3) return;
+      const idx = CATEGORIES.findIndex((c) => c.id === state.selectedCategoryId);
+      const currentIdx = idx >= 0 ? idx : 0;
+      const nextIdx = (currentIdx + delta + CATEGORIES.length) % CATEGORIES.length;
+      goToLevel3(CATEGORIES[nextIdx].id);
+    }
+
+    /**
+     * Step Left / Right through items on the Level 1 or Level 2 Thumb Pad
+     */
+    function stepThumbPadFocus(delta) {
+      const list = state.level === 1 ? PLANTS : CATEGORIES;
+      state.thumbFocusIndex = (state.thumbFocusIndex + delta + list.length) % list.length;
+      renderThumbPadMenu();
+    }
+
+    /**
+     * Step Left / Right to switch plants on non-gallery Level 2 screens
+     */
+    function stepPlant(delta) {
+      const idx = PLANTS.findIndex((p) => p.id === state.selectedPlantId);
+      if (idx < 0) return;
+      const nextPlant = PLANTS[(idx + delta + PLANTS.length) % PLANTS.length];
+      goToLevel2(nextPlant.id);
+    }
+
+    function openGuideModal() {
+      els.guideModal.classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      els.guideModal.classList.add('hidden');
+    }
+
+    function openComingSoon(sectionKey) {
+      const info = COMING_SOON_COPY[sectionKey];
+      if (!info) return;
+      els.comingSoonTitle.textContent = info.title;
+      els.comingSoonBody.textContent = info.body;
+      els.comingSoonModal.classList.remove('hidden');
+    }
+
+    function closeComingSoon() {
+      els.comingSoonModal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 7. BACKGROUND IMAGE LOADER & 4-WAY MENU CONTROLLERS
+    // =========================================================================
+    function loadBgImage(src, alt, fallbackUrl) {
+      const img = els.radialBgImg;
+      img.alt = alt || '';
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = fallbackUrl;
+        img.style.opacity = '1';
+      };
+
+      if (img.getAttribute('data-current-src') === src) {
+        img.style.opacity = '1';
+        return;
+      }
+
+      img.setAttribute('data-current-src', src);
+      img.style.opacity = '0.35';
+      img.onload = () => {
+        img.style.opacity = '1';
+      };
+      img.src = src;
+      if (img.complete && img.naturalWidth > 0) {
+        img.style.opacity = '1';
+      }
+    }
+
+    function stepGallery(delta) {
+      const plant = getSelectedPlant();
+      if (!plant || !plant.gallery || plant.gallery.length === 0) return;
+      const len = plant.gallery.length;
+      state.galleryIndex = (state.galleryIndex + delta + len) % len;
+      renderGalleryBackground(plant);
+    }
+
+    function setGalleryIndex(index) {
+      const plant = getSelectedPlant();
+      if (!plant || !plant.gallery || plant.gallery.length === 0) return;
+      state.galleryIndex = index;
+      renderGalleryBackground(plant);
+    }
+
+    function setMenuMode(mode) {
+      state.menuMode = mode;
+      if (mode === 'radial' || mode === 'thumb') {
+        state.lastMenuMode = mode;
+      }
+      applyMenuModeVisibility();
+    }
+
+    function toggleActiveMenu() {
+      if (state.menuMode === 'none') {
+        setMenuMode(state.lastMenuMode || 'radial');
+      } else {
+        setMenuMode('none');
+      }
+    }
+
+    function applyMenuModeVisibility() {
+      const isL1 = state.level === 1;
+      const plant = getSelectedPlant();
+      const hasGallery = !isL1 && plant && Array.isArray(plant.gallery) && plant.gallery.length > 0;
+      const hasPhotoBg = isL1 || hasGallery;
+
+      if (state.menuMode === 'radial') {
+        els.radialRingWrapper.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+        els.thumbPadMenu.classList.add('hidden');
+        if (hasPhotoBg) {
+          els.radialBgScrim.className = isL1
+            ? 'absolute inset-0 bg-gradient-to-b from-eucalypt-900/75 via-eucalypt-900/45 to-eucalypt-900/80 transition-opacity duration-300'
+            : 'absolute inset-0 bg-gradient-to-b from-eucalypt-900/75 via-eucalypt-900/35 to-eucalypt-900/80 transition-opacity duration-300';
+        }
+        els.galleryPuck.setAttribute('aria-pressed', 'true');
+        els.galleryPuck.classList.remove('ring-white/30');
+        els.galleryPuck.classList.add('ring-banksia-500/60');
+        els.galleryPuckAction.textContent = 'Menu';
+        els.galleryHint.textContent = hasGallery
+          ? 'Slide ↑ Up Level · ↓ Thumb Pad · ← → Photos'
+          : isL1
+            ? 'Slide ↑ Home · ↓ Thumb Pad · Tap Hide'
+            : 'Slide ↑ Plants · ↓ Thumb Pad · ← → Switch Plant';
+      } else if (state.menuMode === 'thumb') {
+        els.radialRingWrapper.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+        els.thumbPadMenu.classList.remove('hidden');
+        if (hasPhotoBg) {
+          els.radialBgScrim.className = 'absolute inset-0 bg-gradient-to-b from-eucalypt-900/55 via-transparent to-eucalypt-900/85 transition-opacity duration-300';
+        }
+        els.galleryPuck.setAttribute('aria-pressed', 'true');
+        els.galleryPuck.classList.remove('ring-white/30');
+        els.galleryPuck.classList.add('ring-banksia-500/60');
+        els.galleryPuckAction.textContent = 'Thumb';
+        els.galleryHint.textContent = 'Slide ← → Highlight · ↑ Radial · Tap Open';
+      } else {
+        els.radialRingWrapper.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+        els.thumbPadMenu.classList.add('hidden');
+        if (hasPhotoBg) {
+          els.radialBgScrim.className = 'absolute inset-0 bg-gradient-to-b from-eucalypt-900/50 via-transparent to-eucalypt-900/75 transition-opacity duration-300';
+        }
+        els.galleryPuck.setAttribute('aria-pressed', 'false');
+        els.galleryPuck.classList.remove('ring-banksia-500/60');
+        els.galleryPuck.classList.add('ring-white/30');
+        els.galleryPuckAction.textContent = 'Menu';
+        els.galleryHint.textContent = hasGallery
+          ? 'Slide ↑ Radial · ↓ Thumb Pad · ← → Photos'
+          : 'Tap Menu · Slide ↑ Radial · ↓ Thumb Pad';
+      }
+    }
+
+    function renderThumbPadMenu() {
+      const isL1 = state.level === 1;
+      const items = isL1 ? PLANTS : CATEGORIES;
+
+      els.thumbPadMenu.innerHTML = items.map((item, idx) => {
+        const isFocused = idx === state.thumbFocusIndex;
+        const focusRing = isFocused
+          ? 'ring-2 ring-banksia-500 bg-white border-banksia-500 shadow-lg scale-[1.02]'
+          : 'bg-sand-50/95 border-white/75 shadow-md hover:bg-white';
+
+        if (isL1) {
+          return `
+            <button
+              type="button"
+              onclick="goToLevel2('${item.id}')"
+              class="px-2 py-2.5 rounded-xl backdrop-blur-md active:scale-95 border flex flex-col items-center justify-center text-center transition-all focus:outline-none ${focusRing}"
+            >
+              <span class="text-eucalypt-700 mb-0.5">${ICONS[item.formIcon] || ''}</span>
+              <span class="text-[11px] font-bold text-eucalypt-900 leading-tight">${item.commonName}</span>
+              <span class="text-[9px] text-eucalypt-500 leading-tight mt-0.5 truncate max-w-full">${item.shortForm}</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="goToLevel3('${item.id}')"
+            class="px-2 py-2.5 rounded-xl backdrop-blur-md active:scale-95 border flex flex-col items-center justify-center text-center transition-all focus:outline-none ${focusRing}"
+          >
+            <span class="text-eucalypt-700 mb-0.5">${ICONS[item.icon] || ''}</span>
+            <span class="text-[11px] font-bold text-eucalypt-900 leading-tight">${item.label}</span>
+            <span class="text-[9px] text-eucalypt-500 leading-tight mt-0.5 truncate max-w-full">${item.sub}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGalleryBackground(plant) {
+      const images = plant.gallery;
+      const current = images[state.galleryIndex] || images[0];
+      const fallbackUrl = `https://placehold.co/600x900/${current.fallbackBg || '2A4238'}/FAF9F6?text=${encodeURIComponent(plant.botanicalName)}`;
+
+      loadBgImage(current.url, `${plant.commonName} — ${current.caption}`, fallbackUrl);
+
+      els.galleryCaption.textContent = current.caption;
+      els.galleryDots.innerHTML = images.map((_, idx) => `
+        <button
+          type="button"
+          onclick="setGalleryIndex(${idx})"
+          aria-label="View image ${idx + 1}"
+          class="h-1.5 rounded-full transition-all ${
+            idx === state.galleryIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/45 hover:bg-white/75'
+          }"
+        ></button>
+      `).join('');
+    }
+
+    /**
+     * Handle Left / Right step on the Level 1 / Level 2 circular Menu button
+     */
+    function handleRadialDockHorizontal(delta) {
+      if (state.menuMode === 'thumb') {
+        stepThumbPadFocus(delta);
+        return;
+      }
+      if (state.level === 2) {
+        const plant = getSelectedPlant();
+        if (plant && Array.isArray(plant.gallery) && plant.gallery.length > 0) {
+          stepGallery(delta);
+        } else {
+          stepPlant(delta);
+        }
+      } else if (state.level === 1) {
+        setMenuMode('thumb');
+        stepThumbPadFocus(delta);
+      }
+    }
+
+    /**
+     * Handle Slide Up on the Level 1 / Level 2 circular Menu button:
+     * - From Thumb Pad or Hidden → shows Radial Menu
+     * - From Radial Menu → moves up a level (Level 2 → Level 1, Level 1 → Level 0)
+     */
+    function handleRadialDockUp() {
+      if (state.menuMode !== 'radial') {
+        setMenuMode('radial');
+      } else {
+        moveUpLevel();
+      }
+    }
+
+    /**
+     * Initialize 4-Way Pointer Controller (Touch + Mouse) on the Level 1 & Level 2 Circular Menu Button
+     */
+    function initGallerySlider() {
+      const puck = els.galleryPuck;
+      if (!puck) return;
+
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let deltaY = 0;
+      let maxAbsMove = 0;
+
+      const maxOffsetX = 72;
+      const maxOffsetY = 38;
+      const triggerX = 30;
+      const triggerY = 24;
+      const tapTolerance = 10;
+
+      const setPuckOffset = (x, y) => {
+        puck.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+      };
+
+      puck.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        deltaX = 0;
+        deltaY = 0;
+        maxAbsMove = 0;
+        puck.classList.remove('puck-spring');
+        try {
+          puck.setPointerCapture(e.pointerId);
+        } catch (err) {
+          // Ignore if pointer capture is unsupported
+        }
+      });
+
+      puck.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rawX = e.clientX - startX;
+        const rawY = e.clientY - startY;
+        maxAbsMove = Math.max(maxAbsMove, Math.hypot(rawX, rawY));
+
+        if (Math.abs(rawX) >= Math.abs(rawY)) {
+          deltaX = Math.max(-maxOffsetX, Math.min(maxOffsetX, rawX));
+          deltaY = Math.max(-10, Math.min(10, rawY * 0.25));
+        } else {
+          deltaY = Math.max(-maxOffsetY, Math.min(maxOffsetY, rawY));
+          deltaX = Math.max(-14, Math.min(14, rawX * 0.25));
+        }
+        setPuckOffset(deltaX, deltaY);
+      });
+
+      const finishInteraction = (e, cancelled = false) => {
+        if (!dragging) return;
+        dragging = false;
+        if (e && e.pointerId !== undefined) {
+          try {
+            if (puck.hasPointerCapture && puck.hasPointerCapture(e.pointerId)) {
+              puck.releasePointerCapture(e.pointerId);
+            }
+          } catch (err) {
+            // Ignore release errors
+          }
+        }
+        puck.classList.add('puck-spring');
+        setPuckOffset(0, 0);
+
+        if (!cancelled) {
+          if (maxAbsMove <= tapTolerance) {
+            if (state.menuMode === 'thumb') {
+              const items = state.level === 1 ? PLANTS : CATEGORIES;
+              const focused = items[state.thumbFocusIndex];
+              if (focused) {
+                if (state.level === 1) goToLevel2(focused.id);
+                else goToLevel3(focused.id);
+              }
+            } else {
+              toggleActiveMenu();
+            }
+          } else if (Math.abs(deltaY) > Math.abs(deltaX)) {
+            if (deltaY <= -triggerY) {
+              handleRadialDockUp();
+            } else if (deltaY >= triggerY) {
+              setMenuMode('thumb');
+            }
+          } else {
+            if (deltaX >= triggerX) {
+              handleRadialDockHorizontal(1);
+            } else if (deltaX <= -triggerX) {
+              handleRadialDockHorizontal(-1);
+            }
+          }
+        }
+        deltaX = 0;
+        deltaY = 0;
+        maxAbsMove = 0;
+      };
+
+      puck.addEventListener('pointerup', (e) => finishInteraction(e, false));
+      puck.addEventListener('pointercancel', (e) => finishInteraction(e, true));
+
+      puck.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleActiveMenu();
+        }
+      });
+
+      els.btnGalleryPrev.addEventListener('click', () => handleRadialDockHorizontal(-1));
+      els.btnGalleryNext.addEventListener('click', () => handleRadialDockHorizontal(1));
+    }
+
+    /**
+     * Initialize Pointer Controller (Touch + Mouse) on the Level 3 Circular Menu Button:
+     * - Slide Left / Right: Move through items on the bottom Thumb Pad
+     * - Slide Up (or Tap): Move up a level to Level 2
+     */
+    function initDetailPuck() {
+      const puck = els.detailPuck;
+      if (!puck) return;
+
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let deltaY = 0;
+      let maxAbsMove = 0;
+
+      const maxOffsetX = 64;
+      const maxOffsetY = 34;
+      const triggerX = 28;
+      const triggerY = 22;
+      const tapTolerance = 10;
+
+      const setPuckOffset = (x, y) => {
+        puck.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+      };
+
+      puck.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        deltaX = 0;
+        deltaY = 0;
+        maxAbsMove = 0;
+        puck.classList.remove('puck-spring');
+        try {
+          puck.setPointerCapture(e.pointerId);
+        } catch (err) {
+          // Ignore if pointer capture is unsupported
+        }
+      });
+
+      puck.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rawX = e.clientX - startX;
+        const rawY = e.clientY - startY;
+        maxAbsMove = Math.max(maxAbsMove, Math.hypot(rawX, rawY));
+
+        if (Math.abs(rawX) >= Math.abs(rawY)) {
+          deltaX = Math.max(-maxOffsetX, Math.min(maxOffsetX, rawX));
+          deltaY = Math.max(-8, Math.min(8, rawY * 0.25));
+        } else {
+          deltaY = Math.max(-maxOffsetY, Math.min(12, rawY));
+          deltaX = Math.max(-12, Math.min(12, rawX * 0.25));
+        }
+        setPuckOffset(deltaX, deltaY);
+      });
+
+      const finishInteraction = (e, cancelled = false) => {
+        if (!dragging) return;
+        dragging = false;
+        if (e && e.pointerId !== undefined) {
+          try {
+            if (puck.hasPointerCapture && puck.hasPointerCapture(e.pointerId)) {
+              puck.releasePointerCapture(e.pointerId);
+            }
+          } catch (err) {
+            // Ignore release errors
+          }
+        }
+        puck.classList.add('puck-spring');
+        setPuckOffset(0, 0);
+
+        if (!cancelled) {
+          if (maxAbsMove <= tapTolerance) {
+            moveUpLevel();
+          } else if (Math.abs(deltaY) > Math.abs(deltaX)) {
+            if (deltaY <= -triggerY) {
+              moveUpLevel();
+            }
+          } else {
+            if (deltaX >= triggerX) {
+              stepDetailCategory(1);
+            } else if (deltaX <= -triggerX) {
+              stepDetailCategory(-1);
+            }
+          }
+        }
+        deltaX = 0;
+        deltaY = 0;
+        maxAbsMove = 0;
+      };
+
+      puck.addEventListener('pointerup', (e) => finishInteraction(e, false));
+      puck.addEventListener('pointercancel', (e) => finishInteraction(e, true));
+
+      puck.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          moveUpLevel();
+        }
+      });
+
+      els.btnDetailPrev.addEventListener('click', () => stepDetailCategory(-1));
+      els.btnDetailNext.addEventListener('click', () => stepDetailCategory(1));
+    }
+
+    // =========================================================================
+    // 8. RENDERING FUNCTIONS (BREADCRUMBS, RADIAL RING, LEVEL 3 CONTENT)
+    // =========================================================================
+    function renderBreadcrumbs() {
+      if (state.level === 0) {
+        els.breadcrumbBar.classList.add('hidden');
+        return;
+      }
+      els.breadcrumbBar.classList.remove('hidden');
+
+      const plant = getSelectedPlant();
+      const cat = getSelectedCategory();
+      const parts = [];
+
+      parts.push(`
+        <button type="button" onclick="goToLevel0()" class="font-medium text-eucalypt-600 hover:text-eucalypt-900 shrink-0">
+          Home
+        </button>
+      `);
+
+      parts.push(`<span class="text-eucalypt-500/60">›</span>`);
+
+      if (state.level === 1) {
+        parts.push(`<span class="font-bold text-eucalypt-900 shrink-0">Plants</span>`);
+      } else {
+        parts.push(`
+          <button type="button" onclick="goToLevel1()" class="font-medium text-eucalypt-600 hover:text-eucalypt-900 shrink-0">
+            Plants
+          </button>
+        `);
+      }
+
+      if (plant && state.level >= 2) {
+        parts.push(`<span class="text-eucalypt-500/60">›</span>`);
+        if (state.level === 2) {
+          parts.push(`<span class="font-bold text-eucalypt-900 truncate">${plant.commonName}</span>`);
+        } else {
+          parts.push(`
+            <button type="button" onclick="goToLevel2('${plant.id}')" class="font-medium text-eucalypt-600 hover:text-eucalypt-900 truncate max-w-[120px]">
+              ${plant.commonName}
+            </button>
+          `);
+        }
+      }
+
+      if (cat && state.level === 3) {
+        parts.push(`<span class="text-eucalypt-500/60">›</span>`);
+        parts.push(`<span class="font-bold text-banksia-700 shrink-0">${cat.label}</span>`);
+      }
+
+      els.breadcrumbBar.innerHTML = parts.join('');
+    }
+
+    function renderRadialStage() {
+      const isL1 = state.level === 1;
+      const plant = getSelectedPlant();
+      const hasGallery = !isL1 && plant && Array.isArray(plant.gallery) && plant.gallery.length > 0;
+      const hasPhotoBg = isL1 || hasGallery;
+
+      // Persistent Menu Button Dock is always visible on Level 1 & Level 2
+      els.gallerySliderDock.classList.remove('hidden');
+      els.stageFooter.classList.add('hidden');
+
+      // Style rail & hint contrast depending on dark photo vs light sand background
+      if (hasPhotoBg) {
+        els.galleryRail.className = 'w-[248px] h-11 rounded-full bg-eucalypt-900/60 backdrop-blur-md border border-white/25 flex items-center justify-between px-2 shadow-inner';
+        els.btnGalleryPrev.className = 'w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/15 active:scale-90 transition-all';
+        els.btnGalleryNext.className = 'w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/15 active:scale-90 transition-all';
+        els.galleryHint.className = 'text-[10px] font-medium text-sand-100/90 drop-shadow text-center';
+      } else {
+        els.galleryRail.className = 'w-[248px] h-11 rounded-full bg-sand-100/95 border border-sand-200 flex items-center justify-between px-2 shadow-inner';
+        els.btnGalleryPrev.className = 'w-9 h-9 rounded-full flex items-center justify-center text-eucalypt-700 hover:bg-eucalypt-50 active:scale-90 transition-all';
+        els.btnGalleryNext.className = 'w-9 h-9 rounded-full flex items-center justify-center text-eucalypt-700 hover:bg-eucalypt-50 active:scale-90 transition-all';
+        els.galleryHint.className = 'text-[10px] font-medium text-eucalypt-600 text-center';
+      }
+
+      // Toggle Background Photo & Gallery Meta
+      if (isL1) {
+        els.radialBgLayer.classList.remove('hidden');
+        els.galleryMeta.classList.add('hidden');
+        loadBgImage(PLANTS_MENU_BG.url, PLANTS_MENU_BG.alt, PLANTS_MENU_BG.fallback);
+        els.galleryPuckLabel.innerHTML = 'Sisters<br/>Plants';
+      } else if (hasGallery) {
+        els.radialBgLayer.classList.remove('hidden');
+        els.galleryMeta.classList.remove('hidden');
+        els.galleryPuckLabel.innerHTML = plant.botanicalName.replace(' ', '<br/>');
+        renderGalleryBackground(plant);
+      } else if (plant) {
+        els.radialBgLayer.classList.add('hidden');
+        els.galleryMeta.classList.add('hidden');
+        els.galleryPuckLabel.innerHTML = plant.botanicalName.replace(' ', '<br/>');
+      }
+
+      renderThumbPadMenu();
+      applyMenuModeVisibility();
+
+      // 1. Prompt Copy
+      if (isL1) {
+        els.stagePrompt.innerHTML = `
+          <p class="text-[10px] font-bold uppercase tracking-widest text-sand-100/85 drop-shadow">Level 1 · Flora Index</p>
+          <h1 class="text-lg font-extrabold text-white tracking-tight drop-shadow">Sisters Beach Plants</h1>
+          <p class="text-[11px] text-sand-100/90 drop-shadow mt-0.5">Tap any species around the ring to explore its profile.</p>
+        `;
+      } else if (hasGallery) {
+        els.stagePrompt.innerHTML = `
+          <p class="text-[10px] font-bold uppercase tracking-widest text-sand-100/85 drop-shadow">Level 2 · Property Categories</p>
+          <h1 class="text-lg font-extrabold text-white tracking-tight drop-shadow">${plant.commonName}</h1>
+          <p class="text-[11px] text-sand-100/90 drop-shadow mt-0.5"><em class="italic">${plant.botanicalName}</em> · ${plant.family}</p>
+        `;
+      } else if (plant) {
+        els.stagePrompt.innerHTML = `
+          <p class="text-[10px] font-bold uppercase tracking-widest text-eucalypt-500">Level 2 · Property Categories</p>
+          <h1 class="text-lg font-extrabold text-eucalypt-900 tracking-tight">${plant.commonName}</h1>
+          <p class="text-[11px] text-eucalypt-600 mt-0.5"><em class="italic">${plant.botanicalName}</em> · ${plant.family}</p>
+        `;
+      }
+
+      // 2. Center Hub Button
+      if (isL1) {
+        els.radialCenter.onclick = goToLevel0;
+        els.radialCenter.innerHTML = `
+          <span class="text-[9px] font-bold uppercase tracking-widest text-sand-200/90 mb-0.5">← Home</span>
+          <span class="text-sm font-extrabold leading-tight">Plants</span>
+          <span class="text-[9px] text-sand-100/80 mt-0.5">6 Natives</span>
+        `;
+      } else if (plant) {
+        els.radialCenter.onclick = goToLevel1;
+        els.radialCenter.innerHTML = `
+          <span class="text-[9px] font-bold uppercase tracking-widest text-sand-200/90 mb-0.5">← Plants</span>
+          <span class="text-xs font-extrabold leading-tight">${plant.commonName}</span>
+          <span class="text-[9px] italic text-sand-100/80 mt-0.5 leading-tight">${plant.botanicalName.split(' ')[0]}</span>
+        `;
+      }
+
+      // 3. Position 6 Radial Nodes around a 340x340 ring
+      const items = isL1 ? PLANTS : CATEGORIES;
+      const ringSize = 340;
+      const center = ringSize / 2;
+      const radius = 120;
+      const strokeColor = hasPhotoBg ? 'rgba(255,255,255,0.34)' : 'rgba(46,77,64,0.16)';
+
+      let svgMarkup = `<circle cx="${center}" cy="${center}" r="${radius}" fill="none" stroke="${strokeColor}" stroke-width="1.25" stroke-dasharray="4 4"/>`;
+      const nodeButtons = [];
+
+      items.forEach((item, idx) => {
+        const angleDeg = -90 + idx * (360 / items.length);
+        const angleRad = (angleDeg * Math.PI) / 180;
+        const x = center + radius * Math.cos(angleRad);
+        const y = center + radius * Math.sin(angleRad);
+
+        svgMarkup += `<line x1="${center}" y1="${center}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${strokeColor}" stroke-width="1.25"/>`;
+
+        const leftPct = (x / ringSize) * 100;
+        const topPct = (y / ringSize) * 100;
+        const delayMs = idx * 35;
+
+        if (isL1) {
+          const hasPhotosBadge = item.gallery && item.gallery.length > 0
+            ? `<span class="mt-0.5 px-1.5 py-[1px] rounded-full bg-banksia-100 text-banksia-700 text-[8px] font-bold uppercase tracking-wider">Photos</span>`
+            : `<span class="text-[9px] font-medium text-eucalypt-500 mt-0.5">${item.shortForm}</span>`;
+
+          nodeButtons.push(`
+            <button
+              type="button"
+              onclick="goToLevel2('${item.id}')"
+              style="left: ${leftPct.toFixed(2)}%; top: ${topPct.toFixed(2)}%; animation-delay: ${delayMs}ms;"
+              class="radial-node node-enter w-[102px] px-2 py-2 rounded-2xl bg-sand-50/95 backdrop-blur-md hover:bg-white border border-white shadow-lg flex flex-col items-center justify-center text-center focus:outline-none focus:ring-2 focus:ring-banksia-500"
+            >
+              <span class="text-eucalypt-700 mb-0.5">${ICONS[item.formIcon] || ''}</span>
+              <span class="text-[11px] font-bold text-eucalypt-900 leading-tight">${item.commonName}</span>
+              ${hasPhotosBadge}
+            </button>
+          `);
+        } else {
+          const cardStyle = hasPhotoBg
+            ? 'bg-sand-50/95 backdrop-blur-md hover:bg-white border-white shadow-lg'
+            : 'bg-white hover:bg-eucalypt-50 border-sand-200 shadow-sm';
+
+          nodeButtons.push(`
+            <button
+              type="button"
+              onclick="goToLevel3('${item.id}')"
+              style="left: ${leftPct.toFixed(2)}%; top: ${topPct.toFixed(2)}%; animation-delay: ${delayMs}ms;"
+              class="radial-node node-enter w-[102px] px-2 py-2 rounded-2xl ${cardStyle} border flex flex-col items-center justify-center text-center focus:outline-none focus:ring-2 focus:ring-banksia-500"
+            >
+              <span class="text-eucalypt-700 mb-0.5">${ICONS[item.icon] || ''}</span>
+              <span class="text-[11px] font-bold text-eucalypt-900 leading-tight">${item.label}</span>
+              <span class="text-[9px] font-medium text-eucalypt-500 leading-tight mt-0.5">${item.sub}</span>
+            </button>
+          `);
+        }
+      });
+
+      els.radialSpokes.innerHTML = svgMarkup;
+      els.radialNodesLayer.innerHTML = nodeButtons.join('');
+    }
+
+    function renderFlammabilityBadge(level) {
+      if (level === 'Low') {
+        return `<span class="px-2 py-0.5 rounded-full bg-eucalypt-100 text-eucalypt-800 text-[10px] font-bold">Low Flammability</span>`;
+      }
+      if (level === 'High') {
+        return `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">High Flammability</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full bg-banksia-100 text-banksia-700 text-[10px] font-bold">Moderate Flammability</span>`;
+    }
+
+    function renderDetailStage() {
+      const plant = getSelectedPlant();
+      const cat = getSelectedCategory();
+      if (!plant || !cat) return;
+
+      let bodyHtml = '';
+
+      if (cat.id === 'identity') {
+        bodyHtml = `
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 shadow-sm space-y-3">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Accepted Tasmanian Common Name</p>
+              <h2 class="text-xl font-extrabold text-eucalypt-900">${plant.commonName}</h2>
+              ${plant.identity.otherNames ? `<p class="text-xs text-eucalypt-500 mt-0.5">Also known as: ${plant.identity.otherNames}</p>` : ''}
+            </div>
+            <div class="pt-2 border-t border-sand-100 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Botanical Name</p>
+                <p class="text-sm font-semibold italic text-eucalypt-900">${plant.botanicalName}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-eucalypt-50 text-eucalypt-700 text-[10px] font-bold tracking-wider">${plant.family}</span>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 shadow-sm space-y-2.5 text-xs text-eucalypt-800 leading-relaxed">
+            <div>
+              <h3 class="font-bold text-eucalypt-900 mb-0.5">Local Significance</h3>
+              <p>${plant.identity.significance}</p>
+            </div>
+            <div class="pt-2 border-t border-sand-100">
+              <h3 class="font-bold text-eucalypt-900 mb-0.5">Conservation Status</h3>
+              <p>${plant.identity.conservation}</p>
+            </div>
+            <div class="pt-2 border-t border-sand-100">
+              <h3 class="font-bold text-eucalypt-900 mb-0.5">Notes &amp; Heritage</h3>
+              <p>${plant.identity.heritage}</p>
+            </div>
+          </div>
+        `;
+      } else if (cat.id === 'glance') {
+        const g = plant.glance;
+        bodyHtml = `
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-2xl bg-white border border-sand-200">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Mature Size</p>
+              <p class="font-bold text-eucalypt-900 mt-0.5">${g.size}</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-sand-200">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Aspect / Sun</p>
+              <p class="font-semibold text-eucalypt-900 mt-0.5">${g.aspect}</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-sand-200">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Coastal / Salt Wind</p>
+              <p class="font-semibold text-eucalypt-900 mt-0.5">${g.saltWind}</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-sand-200">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Frost &amp; Water</p>
+              <p class="font-semibold text-eucalypt-900 mt-0.5">${g.frost} · ${g.water}</p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-2 text-xs text-eucalypt-800">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Growth Form</p>
+              <p class="font-medium text-eucalypt-900 mt-0.5">${g.growthForm}</p>
+            </div>
+            <div class="pt-2 border-t border-sand-100">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Soil &amp; Drainage</p>
+              <p class="font-medium text-eucalypt-900 mt-0.5">${g.soil}</p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Bushfire Rating (TFS / UTAS)</p>
+              ${renderFlammabilityBadge(g.flammability.level)}
+            </div>
+            <p class="text-eucalypt-800 leading-relaxed">${g.flammability.note}</p>
+          </div>
+        `;
+      } else if (cat.id === 'trail') {
+        const t = plant.trail;
+        bodyHtml = `
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-3 text-xs text-eucalypt-800 leading-relaxed">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500 mb-1">Key ID Features</p>
+              <p>${t.features}</p>
+            </div>
+            <div class="pt-2.5 border-t border-sand-100">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500 mb-1">Flowering Season</p>
+              <p class="font-semibold text-eucalypt-900">${t.flowering}</p>
+            </div>
+            <div class="pt-2.5 border-t border-sand-100">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500 mb-1">Where to Look on the Trail</p>
+              <p>${t.whereToLook}</p>
+            </div>
+          </div>
+        `;
+      } else if (cat.id === 'growing') {
+        const gr = plant.growing;
+        bodyHtml = `
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-3 text-xs text-eucalypt-800 leading-relaxed">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500 mb-1">Pruning</p>
+              <p>${gr.pruning}</p>
+            </div>
+            <div class="pt-2.5 border-t border-sand-100">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500 mb-1">Expected Lifespan</p>
+              <p class="font-semibold text-eucalypt-900">${gr.lifespan}</p>
+            </div>
+            <div class="pt-2.5 border-t border-sand-100">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-banksia-700 mb-1">Species Cautions &amp; Soil Health</p>
+              <p>${gr.cautions}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="openGuideModal()"
+            class="w-full p-3.5 rounded-2xl bg-eucalypt-700 hover:bg-eucalypt-800 active:scale-[0.99] text-sand-50 text-left flex items-center justify-between transition-all shadow-sm"
+          >
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-sand-200">Standard Planting Steps</p>
+              <p class="text-xs font-bold mt-0.5">Open “How to Plant Tasmanian Natives”</p>
+            </div>
+            <span class="text-sm font-bold">→</span>
+          </button>
+        `;
+      } else if (cat.id === 'garden') {
+        const ga = plant.garden;
+        const companionCards = ga.companions
+          .map((cid) => PLANTS.find((p) => p.id === cid))
+          .filter(Boolean)
+          .map((comp) => `
+            <button
+              type="button"
+              onclick="jumpToCompanionPlant('${comp.id}')"
+              class="w-full p-3 rounded-xl bg-sand-50 hover:bg-eucalypt-50 border border-sand-200 flex items-center justify-between text-left transition-colors"
+            >
+              <div>
+                <p class="text-xs font-bold text-eucalypt-900">${comp.commonName}</p>
+                <p class="text-[10px] italic text-eucalypt-500">${comp.botanicalName} · ${comp.garden.layer}</p>
+              </div>
+              <span class="text-xs font-bold text-eucalypt-700">Explore →</span>
+            </button>
+          `).join('');
+
+        bodyHtml = `
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-3 text-xs">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500 mb-1.5">Landscape Uses</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${ga.uses.map((u) => `<span class="px-2.5 py-1 rounded-full bg-eucalypt-50 text-eucalypt-800 font-semibold text-[11px]">${u}</span>`).join('')}
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-sand-100">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Natural Structural Layer</p>
+              <p class="font-semibold text-eucalypt-900 mt-0.5">${ga.layer}</p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-2.5">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Ecological Layering</p>
+              <h3 class="text-sm font-bold text-eucalypt-900">Goes Well With…</h3>
+            </div>
+            <div class="space-y-2">${companionCards}</div>
+          </div>
+        `;
+      } else if (cat.id === 'wildlife') {
+        bodyHtml = `
+          <div class="p-4 rounded-2xl bg-white border border-sand-200 space-y-2.5 text-xs text-eucalypt-800 leading-relaxed">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-eucalypt-500">Habitat &amp; Wildlife Value</p>
+            <ul class="space-y-2 list-disc pl-4">
+              ${plant.wildlife.value.map((v) => `<li>${v}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-banksia-100/70 border border-banksia-500/30 space-y-1.5 text-xs text-eucalypt-900 leading-relaxed">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-banksia-700">“Look, Don’t Take” &amp; Biosecurity</p>
+            <p>Please never dig up plants or take cuttings or seed from the Sisters Beach trail or adjoining parks. Brush boots clean to help stop the spread of <em>Phytophthora cinnamomi</em> root rot.</p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-coastal-50 border border-coastal-600/20 space-y-1.5 text-xs text-eucalypt-900 leading-relaxed">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-coastal-600">Buy Local Provenance Stock</p>
+            <p>Ask North-West Tasmania native nurseries, Landcare groups, or the Understorey Network for <strong>local provenance</strong> plants already adapted to Sisters Beach sands and Bass Strait winds.</p>
+          </div>
+        `;
+      }
+
+      els.detailScroll.innerHTML = `
+        <div class="content-enter space-y-3.5 pb-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-widest text-banksia-700">${cat.label}</p>
+              <h1 class="text-lg font-extrabold text-eucalypt-900 leading-tight">${plant.commonName}</h1>
+              <p class="text-[11px] italic text-eucalypt-500">${plant.botanicalName}</p>
+            </div>
+            <button
+              type="button"
+              onclick="goToLevel2('${plant.id}')"
+              class="px-3 py-1.5 rounded-full bg-sand-100 hover:bg-sand-200 text-eucalypt-800 text-[11px] font-semibold shrink-0"
+            >
+              ← Menu
+            </button>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+
+      // Update Level 3 Circular Menu Button Label
+      els.detailPuckLabel.innerHTML = plant.botanicalName.replace(' ', '<br/>');
+
+      // Bottom Thumb-Reachable Category Switcher
+      els.detailSwitcher.innerHTML = CATEGORIES.map((c) => {
+        const active = c.id === state.selectedCategoryId;
+        return `
+          <button
+            type="button"
+            onclick="goToLevel3('${c.id}')"
+            class="py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all ${
+              active
+                ? 'bg-eucalypt-700 text-sand-50 shadow-sm'
+                : 'text-eucalypt-600 hover:bg-sand-100'
+            }"
+          >
+            ${ICONS[c.icon] || ''}
+            <span class="text-[9px] font-bold leading-none truncate max-w-full">${c.label.split(' ')[0]}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      renderBreadcrumbs();
+
+      els.homeStage.classList.toggle('hidden', state.level !== 0);
+      els.radialStage.classList.toggle('hidden', state.level !== 1 && state.level !== 2);
+      els.detailStage.classList.toggle('hidden', state.level !== 3);
+
+      if (state.level === 1 || state.level === 2) {
+        renderRadialStage();
+      } else if (state.level === 3) {
+        renderDetailStage();
+      }
+    }
+
+    // =========================================================================
+    // 9. KEYBOARD SHORTCUTS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!els.guideModal.classList.contains('hidden')) {
+          closeGuideModal();
+        } else if (!els.comingSoonModal.classList.contains('hidden')) {
+          closeComingSoon();
+        } else if (state.level > 0) {
+          moveUpLevel();
+        }
+        return;
+      }
+
+      if (state.level === 3) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepDetailCategory(e.key === 'ArrowRight' ? 1 : -1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          moveUpLevel();
+        }
+      } else if (state.level === 1 || state.level === 2) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleRadialDockHorizontal(e.key === 'ArrowRight' ? 1 : -1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleRadialDockUp();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setMenuMode('thumb');
+        }
+      }
+    });
+
+    // Initialize 4-way menu controllers & render initial view
+    initGallerySlider();
+    initDetailPuck();
+    render();
+  </script>
+</body>
+</html>
